@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>StudyQuest – Your Learning Companion</title>
+    <meta name="description"
+        content="StudyQuest helps students learn smarter with gamified quizzes, progress tracking, and personalized study plans." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+
+    <!-- ═══════════════════════════════════════════════
+     AUTH POPUP (shown first before any page)
+═══════════════════════════════════════════════════ -->
+    <div id="auth-overlay" class="auth-overlay">
+        <div class="auth-modal">
+            <!-- Logo / Hero -->
+            <div class="auth-hero">
+                <div class="auth-logo">📚 StudyQuest</div>
+                <p class="auth-tagline">Level up your learning journey ✨</p>
+            </div>
+
+            <!-- Tabs -->
+            <div class="auth-tabs">
+                <button class="auth-tab active" id="tab-login" onclick="switchTab('login')">Login</button>
+                <button class="auth-tab" id="tab-register" onclick="switchTab('register')">Register</button>
+            </div>
+
+            <!-- Login Form -->
+            <form class="auth-form active" id="form-login" onsubmit="handleLogin(event)">
+                <div class="auth-field">
+                    <label>📧 Email</label>
+                    <input type="email" id="login-email" placeholder="your@email.com" required autocomplete="email" />
+                </div>
+                <div class="auth-field">
+                    <label>🔒 Password</label>
+                    <div class="pw-wrap">
+                        <input type="password" id="login-password" placeholder="Enter password" required
+                            autocomplete="current-password" />
+                        <button type="button" class="pw-toggle" onclick="togglePw('login-password', this)">👁</button>
+                    </div>
+                </div>
+                <div id="login-error" class="auth-error hidden"></div>
+                <button type="submit" class="auth-submit" id="login-btn">
+                    <span id="login-btn-text">Login →</span>
+                    <span id="login-spinner" class="btn-spinner hidden"></span>
+                </button>
+                <p class="auth-switch">Don't have an account? <a onclick="switchTab('register')">Register</a></p>
+            </form>
+
+            <!-- Register Form -->
+            <form class="auth-form" id="form-register" onsubmit="handleRegister(event)">
+                <div class="auth-field">
+                    <label>🧑 Full Name</label>
+                    <input type="text" id="reg-name" placeholder="Alex Johnson" required autocomplete="name" />
+                </div>
+                <div class="auth-field">
+                    <label>📧 Email</label>
+                    <input type="email" id="reg-email" placeholder="your@email.com" required autocomplete="email" />
+                </div>
+                <div class="auth-field">
+                    <label>🔒 Password <span class="field-hint">(min 6 chars)</span></label>
+                    <div class="pw-wrap">
+                        <input type="password" id="reg-password" placeholder="Create password" required
+                            autocomplete="new-password" />
+                        <button type="button" class="pw-toggle" onclick="togglePw('reg-password', this)">👁</button>
+                    </div>
+                </div>
+                <div class="auth-field">
+                    <label>🔒 Confirm Password</label>
+                    <div class="pw-wrap">
+                        <input type="password" id="reg-confirm" placeholder="Repeat password" required
+                            autocomplete="new-password" />
+                        <button type="button" class="pw-toggle" onclick="togglePw('reg-confirm', this)">👁</button>
+                    </div>
+                </div>
+                <div id="reg-error" class="auth-error hidden"></div>
+                <button type="submit" class="auth-submit" id="reg-btn">
+                    <span id="reg-btn-text">Create Account 🚀</span>
+                    <span id="reg-spinner" class="btn-spinner hidden"></span>
+                </button>
+                <p class="auth-switch">Already have an account? <a onclick="switchTab('login')">Login</a></p>
+            </form>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════
+     GLOBAL UI ELEMENTS
+═══════════════════════════════════════════════════ -->
+    <canvas id="confetti-canvas"></canvas>
+    <div id="transition-overlay"></div>
+    <div id="toast" class="toast"></div>
+
+    <!-- Badge Modal -->
+    <div id="badge-modal" class="badge-modal hidden">
+        <div class="badge-modal-inner">
+            <div class="badge-icon-wrap">
+                <div class="starburst"></div>
+                <span class="badge-emoji" id="badge-emoji">🏆</span>
+            </div>
+            <h2>Badge Unlocked!</h2>
+            <p id="badge-name">Quiz Master</p>
+            <button onclick="closeBadgeModal()">Awesome! 🎉</button>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════
+     HOME PAGE
+═══════════════════════════════════════════════════ -->
+    <div id="page-home" class="page">
+        <div class="home-bg"></div>
+        <header class="home-header">
+            <div class="logo">📚 StudyQuest</div>
+            <div class="home-streak">
+                <span class="streak-fire">🔥</span>
+                <span id="home-streak-count">0</span>d streak
+            </div>
+        </header>
+
+        <main class="home-main">
+            <div class="home-hero">
+                <div class="hero-badge">Level <span id="hero-level">1</span> Explorer</div>
+                <h1>Ready to<br /><span class="gradient-text">Level Up</span><br />Today?</h1>
+                <p>Welcome back, <strong id="hero-name">Student</strong>! 🚀</p>
+            </div>
+
+            <!-- XP Bar -->
+            <div class="xp-section">
+                <div class="xp-labels">
+                    <span>XP: <strong id="xp-current">0</strong></span>
+                    <span>Next Lvl: <strong id="xp-next">400</strong></span>
+                </div>
+                <div class="xp-bar-wrap">
+                    <div class="xp-bar" id="xp-bar" style="width:0%"></div>
+                    <div class="xp-shine"></div>
+                </div>
+                <div class="level-label">Lvl <span id="xp-lvl-current">1</span> → Lvl <span id="xp-lvl-next">2</span>
+                </div>
+            </div>
+
+            <!-- Stats -->
+            <div class="stats-row">
+                <div class="stat-card">
+                    <span class="stat-icon">⚡</span>
+                    <strong id="stat-quizzes">0</strong>
+                    <span>Quizzes</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-icon">🎯</span>
+                    <strong id="stat-accuracy">—</strong>
+                    <span>Accuracy</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-icon">🏅</span>
+                    <strong id="stat-badges">0</strong>
+                    <span>Badges</span>
+                </div>
+            </div>
+
+            <!-- Topics -->
+            <h2 class="section-title">What are we studying today?</h2>
+            <div class="topic-grid">
+                <div class="topic-card" onclick="startQuiz('Math')">
+                    <span class="topic-icon">🔢</span>
+                    <span class="topic-name">Mathematics</span>
+                    <span class="topic-progress" id="tp-math">Level 1</span>
+                </div>
+                <div class="topic-card" onclick="startQuiz('Science')">
+                    <span class="topic-icon">🔬</span>
+                    <span class="topic-name">Science</span>
+                    <span class="topic-progress" id="tp-sci">Level 1</span>
+                </div>
+                <div class="topic-card" onclick="startQuiz('History')">
+                    <span class="topic-icon">📜</span>
+                    <span class="topic-name">History</span>
+                    <span class="topic-progress" id="tp-hist">Level 1</span>
+                </div>
+                <div class="topic-card" onclick="startQuiz('Language')">
+                    <span class="topic-icon">💬</span>
+                    <span class="topic-name">Language Arts</span>
+                    <span class="topic-progress" id="tp-lang">Level 1</span>
+                </div>
+            </div>
+
+            <div class="bottom-nav">
+                <button class="nav-btn active" id="nav-home"
+                    onclick="navigateTo('home')"><span>🏠</span><label>Home</label></button>
+                <button class="nav-btn" id="nav-dashboard"
+                    onclick="navigateTo('dashboard')"><span>📊</span><label>Progress</label></button>
+                <button class="nav-btn" id="nav-profile"
+                    onclick="navigateTo('profile')"><span>👤</span><label>Profile</label></button>
+            </div>
+        </main>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════
+     QUIZ PAGE
+═══════════════════════════════════════════════════ -->
+    <div id="page-quiz" class="page">
+        <header class="quiz-header">
+            <button class="back-btn" onclick="navigateTo('home')">← Back</button>
+            <span id="quiz-topic-title">Quiz</span>
+            <div class="quiz-score-badge"><span>⭐</span><span id="quiz-score-display">0</span></div>
+        </header>
+
+        <div class="timer-section">
+            <div class="timer-ring-wrap">
+                <svg class="timer-ring" viewBox="0 0 80 80">
+                    <circle class="timer-ring-bg" cx="40" cy="40" r="34" />
+                    <circle class="timer-ring-fill" id="timer-ring-fill" cx="40" cy="40" r="34" />
+                </svg>
+                <span class="timer-number" id="timer-number">15</span>
+            </div>
+            <span class="timer-label">seconds</span>
+        </div>
+
+        <div class="quiz-progress-wrap">
+            <div class="quiz-progress-bar" id="quiz-progress-bar"></div>
+        </div>
+        <div class="quiz-question-count">Question <span id="q-current">1</span> of <span id="q-total">5</span></div>
+
+        <div class="question-card" id="question-card">
+            <p id="question-text">Loading…</p>
+        </div>
+        <div class="answers-grid" id="answers-grid"></div>
+        <div class="answer-feedback hidden" id="answer-feedback">
+            <span id="feedback-icon">✅</span>
+            <span id="feedback-text">Correct!</span>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════
+     RESULTS PAGE
+═══════════════════════════════════════════════════ -->
+    <div id="page-results" class="page">
+        <div class="results-bg"></div>
+        <div class="results-main">
+            <div class="trophy-wrap">
+                <div class="trophy-reveal" id="trophy-reveal">🏆</div>
+            </div>
+            <h1 id="results-title">Quiz Complete!</h1>
+            <p id="results-subtitle">Great job! 🔥</p>
+
+            <!-- SVG gradient for score ring -->
+            <svg width="0" height="0" style="position:absolute">
+                <defs>
+                    <linearGradient id="scoreGrad" x1="0" y1="0" x2="1" y2="0">
+                        <stop offset="0%" stop-color="#6c63ff" />
+                        <stop offset="100%" stop-color="#06b6d4" />
+                    </linearGradient>
+                </defs>
+            </svg>
+
+            <div class="score-ring-wrap">
+                <svg class="score-ring" viewBox="0 0 140 140">
+                    <circle class="score-ring-bg" cx="70" cy="70" r="58" />
+                    <circle class="score-ring-fill" id="score-ring-fill" cx="70" cy="70" r="58" />
+                </svg>
+                <div class="score-ring-text">
+                    <span id="result-score-num">0</span><span>%</span>
+                </div>
+            </div>
+
+            <div class="results-stats">
+                <div class="r-stat"><span class="r-icon">✅</span><strong id="r-correct">0</strong><span>Correct</span>
+                </div>
+                <div class="r-stat"><span class="r-icon">❌</span><strong id="r-wrong">0</strong><span>Wrong</span></div>
+                <div class="r-stat"><span class="r-icon">⭐</span><strong id="r-xp">0</strong><span>XP Earned</span>
+                </div>
+            </div>
+
+            <div class="xp-gain-bar-wrap">
+                <div class="xp-gain-labels"><span>XP Progress</span><span id="xp-gain-text">+0 XP</span></div>
+                <div class="xp-gain-bar-bg">
+                    <div class="xp-gain-bar" id="xp-gain-bar"></div>
+                </div>
+            </div>
+
+            <div class="results-btns">
+                <button class="btn-primary" onclick="navigateTo('home')">🏠 Home</button>
+                <button class="btn-secondary" onclick="retryQuiz()">🔁 Try Again</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════
+     DASHBOARD PAGE
+═══════════════════════════════════════════════════ -->
+    <div id="page-dashboard" class="page">
+        <header class="dash-header">
+            <h1>📊 My Progress</h1>
+            <button class="profile-thumb" onclick="navigateTo('profile')">👤</button>
+        </header>
+        <div class="dash-main">
+            <h2 class="section-title">Subject Mastery</h2>
+            <div class="circular-progress-row">
+                <div class="circ-item">
+                    <div class="circ-wrap">
+                        <svg viewBox="0 0 80 80">
+                            <circle class="circ-bg" cx="40" cy="40" r="32" />
+                            <circle class="circ-fill math-color" id="circ-math" cx="40" cy="40" r="32" />
+                        </svg>
+                        <span class="circ-label-num" id="circ-math-num">0%</span>
+                    </div>
+                    <span class="circ-label">Math</span>
+                </div>
+                <div class="circ-item">
+                    <div class="circ-wrap">
+                        <svg viewBox="0 0 80 80">
+                            <circle class="circ-bg" cx="40" cy="40" r="32" />
+                            <circle class="circ-fill sci-color" id="circ-sci" cx="40" cy="40" r="32" />
+                        </svg>
+                        <span class="circ-label-num" id="circ-sci-num">0%</span>
+                    </div>
+                    <span class="circ-label">Science</span>
+                </div>
+                <div class="circ-item">
+                    <div class="circ-wrap">
+                        <svg viewBox="0 0 80 80">
+                            <circle class="circ-bg" cx="40" cy="40" r="32" />
+                            <circle class="circ-fill hist-color" id="circ-hist" cx="40" cy="40" r="32" />
+                        </svg>
+                        <span class="circ-label-num" id="circ-hist-num">0%</span>
+                    </div>
+                    <span class="circ-label">History</span>
+                </div>
+                <div class="circ-item">
+                    <div class="circ-wrap">
+                        <svg viewBox="0 0 80 80">
+                            <circle class="circ-bg" cx="40" cy="40" r="32" />
+                            <circle class="circ-fill lang-color" id="circ-lang" cx="40" cy="40" r="32" />
+                        </svg>
+                        <span class="circ-label-num" id="circ-lang-num">0%</span>
+                    </div>
+                    <span class="circ-label">Language</span>
+                </div>
+            </div>
+
+            <h2 class="section-title">🔥 Study Streak</h2>
+            <div class="streak-section">
+                <div class="streak-number-big">
+                    <span class="streak-fire-big">🔥</span>
+                    <span id="streak-num-big">0</span>
+                </div>
+                <p>days in a row!</p>
+                <div class="streak-calendar" id="streak-calendar"></div>
+            </div>
+
+            <h2 class="section-title">🏅 Leaderboard</h2>
+            <div class="leaderboard" id="leaderboard"></div>
+
+            <h2 class="section-title">🎖 My Badges</h2>
+            <div class="badges-grid" id="badges-grid"></div>
+        </div>
+
+        <div class="bottom-nav">
+            <button class="nav-btn" onclick="navigateTo('home')"><span>🏠</span><label>Home</label></button>
+            <button class="nav-btn active"
+                onclick="navigateTo('dashboard')"><span>📊</span><label>Progress</label></button>
+            <button class="nav-btn" onclick="navigateTo('profile')"><span>👤</span><label>Profile</label></button>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════
+     PROFILE PAGE
+═══════════════════════════════════════════════════ -->
+    <div id="page-profile" class="page">
+        <header class="profile-header">
+            <button class="back-btn" onclick="navigateTo('dashboard')">← Back</button>
+            <h1>My Profile</h1>
+            <button class="logout-btn" onclick="logout()">Logout</button>
+        </header>
+        <div class="profile-main">
+            <div class="profile-avatar-wrap">
+                <div class="profile-avatar">🧑‍🎓</div>
+            </div>
+            <h2 id="profile-name">Student</h2>
+            <div class="profile-level-badge">⚔️ Level <span id="profile-level">1</span> Explorer</div>
+
+            <div class="profile-stats-grid">
+                <div class="p-stat-card"><span class="p-stat-icon">🔥</span><strong id="p-streak">0</strong><span>Day
+                        Streak</span></div>
+                <div class="p-stat-card"><span class="p-stat-icon">⭐</span><strong id="p-xp">0</strong><span>Total
+                        XP</span></div>
+                <div class="p-stat-card"><span class="p-stat-icon">📝</span><strong
+                        id="p-quizzes">0</strong><span>Quizzes</span></div>
+                <div class="p-stat-card"><span class="p-stat-icon">🏅</span><strong
+                        id="p-badges">0</strong><span>Badges</span></div>
+            </div>
+
+            <h2 class="section-title" style="text-align:left;padding:0;width:100%;max-width:340px">💡 Study Tips</h2>
+            <div class="tips-list" id="tips-list">
+                <div class="spinner-overlay">
+                    <div class="spinner"></div>
+                </div>
+            </div>
+
+            <div class="profile-settings">
+                <div class="setting-row">
+                    <span>🌙 Dark Mode</span>
+                    <div class="toggle active" id="dark-toggle"></div>
+                </div>
+                <div class="setting-row">
+                    <span>🔔 Notifications</span>
+                    <div class="toggle active" id="notif-toggle" onclick="toggleSetting('notif-toggle')"></div>
+                </div>
+                <div class="setting-row">
+                    <span>🎵 Sound Effects</span>
+                    <div class="toggle" id="sound-toggle" onclick="toggleSetting('sound-toggle')"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+
+</html>
